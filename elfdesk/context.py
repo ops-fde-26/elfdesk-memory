@@ -20,7 +20,14 @@ def trim_for_model(messages: list) -> list:
     #         The result must start on a human message and end on a human or tool message,
     #         so a tool result is never left without the request that asked for it.
     # ---- your code: TODO 4 ----
-    raise NotImplementedError("TODO 4 is not done yet")
+    trimmed = trim_messages(
+        messages,
+        strategy="last",
+        token_counter=count_tokens_approximately,
+        max_tokens=MAX_CONTEXT_TOKENS,
+        start_on="human",
+        end_on=("human", "tool"),
+    )
     # ---- end of TODO 4 ----
     if trimmed:
         return trimmed

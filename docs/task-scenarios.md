@@ -17,8 +17,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 1 Sign-in tokens | Done |
 | 2 Chat list | Done |
 | 3 Checkpointer | Done |
-| 4 Trim | Next |
-| 5–10 | Later |
+| 4 Trim | Done |
+| 5 Summary | Next |
+| 6–10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -298,4 +299,100 @@ True
 
 TODO 3 passed Scenario A and Scenario B.
 
-Next: TODO 4, trimming, in `elfdesk/context.py`.
+## TODO 4. Trim
+
+**Goal.** The checkpointer still saves the whole chat. The model only sees the newest messages that fit `MAX_CONTEXT_TOKENS`. Trimming does not change the saved thread.
+
+**File.** `elfdesk/context.py`  
+**Budget.** `MAX_CONTEXT_TOKENS` = 1500. Reason: [DESIGN.md](../DESIGN.md)
+
+**Given.** If one turn is bigger than the whole budget, `trim_for_model` keeps that turn from its question. The agent will call this function in TODO 9.
+
+**Code.**
+
+```python
+trimmed = trim_messages(
+    messages,
+    strategy="last",
+    token_counter=count_tokens_approximately,
+    max_tokens=MAX_CONTEXT_TOKENS,
+    start_on="human",
+    end_on=("human", "tool"),
+)
+```
+
+`strategy="last"` keeps the newest messages. The result starts on a human message and ends on a human or tool message, so a tool result is never left without the request that asked for it.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task04_trim.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 1.97s
+```
+
+| Check | Expected |
+| --- | --- |
+| Long thread | sent tokens ≤ 1500, newest message kept, fewer messages than saved |
+| Shape | starts on `human`, ends on `human` or `tool`, original order |
+| Short thread | unchanged; the input list is not modified |
+
+### Scenario B. Local look
+
+Start Python, build a long thread, trim it, and compare saved vs sent:
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from elfdesk.context import trim_for_model
+from elfdesk.config import MAX_CONTEXT_TOKENS
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages.utils import count_tokens_approximately
+
+msgs = []
+for i in range(20):
+    msgs.append(HumanMessage(f"Question {i}: " + "gift ideas please " * 10, id=f"h{i}"))
+    msgs.append(AIMessage("", tool_calls=[{"name": "search_gifts", "args": {"query": "toy"}, "id": f"c{i}"}], id=f"a{i}"))
+    msgs.append(ToolMessage("[results] " + "TOY-101 Wooden train set 1499 " * 8, tool_call_id=f"c{i}", id=f"t{i}"))
+    msgs.append(AIMessage(f"Answer {i}: " + "here are some ideas " * 10, id=f"r{i}"))
+msgs.append(HumanMessage("Latest question", id="last"))
+
+before = list(msgs)
+out = trim_for_model(msgs)
+print(len(msgs), "saved")
+print(len(out), "sent")
+print(count_tokens_approximately(out), "tokens, budget", MAX_CONTEXT_TOKENS)
+print(out[0].type, out[-1].id)
+print(msgs == before)
+```
+
+Observed:
+
+```text
+81 saved
+29 sent
+1450 tokens, budget 1500
+human last
+True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| `81 saved` | the full thread is still 81 messages |
+| `29 sent` | the model would see only the newest 29 |
+| `1450 tokens, budget 1500` | the sent list fits the budget |
+| `human last` | the trimmed list starts on a human message and ends on id `last` |
+| `True` | trimming did not change the saved list |
+
+### Result
+
+TODO 4 passed Scenario A and Scenario B.
+
+Next: TODO 5, the summary, in `elfdesk/context.py`.

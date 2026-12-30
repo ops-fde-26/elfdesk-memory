@@ -12,7 +12,7 @@ Why (and why the two should match): Christmas shopping often stretches across a 
 **3. Preference lifetime.** `PREFERENCE_TTL_MINUTES = `
 Why preferences expire but people on the gift list do not:
 
-**4. Context size.** `MAX_CONTEXT_TOKENS = `, `SUMMARY_AFTER = `, `KEEP_LAST = `
-Why:
+**4. Context size.** `MAX_CONTEXT_TOKENS = 1500`, `SUMMARY_AFTER = `, `KEEP_LAST = `
+Why: 1,500 tokens holds the newest turns of a gift chat, including one catalogue search, without sending the whole saved thread.
 
 **5. One thing Elf Desk must never save as a memory, and why.**
