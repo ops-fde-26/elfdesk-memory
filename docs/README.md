@@ -22,8 +22,8 @@ Read these in order.
 | 4 Trim | Done | `pytest tests/test_task04_trim.py` 3 passed; local look 81 saved, 29 sent, 1450 tokens |
 | 5 Summary | Done | `pytest tests/test_task05_summarise.py` 3 passed; local look cut 14, kept 6 |
 | 6 Store | Done | `pytest tests/test_task06_store.py` 3 passed; Postgres look Maya `expires_at` None, budget expires; Holly 4 memories |
-| 7 Load and delete memories | Next | |
-| 8 Memory tools | | |
+| 7 Load and delete memories | Done | `pytest tests/test_task07_memories.py` 4 passed; Postgres look Holly people first, throwaway user deleted 2, Holly still there |
+| 8 Memory tools | Next | |
 | 9 Wire the agent | | |
 | 10 Forget me | | |
 

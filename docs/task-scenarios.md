@@ -20,8 +20,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 4 Trim | Done |
 | 5 Summary | Done |
 | 6 Store | Done |
-| 7 Load and delete memories | Next |
-| 8–10 | Later |
+| 7 Load and delete memories | Done |
+| 8 Memory tools | Next |
+| 9–10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -604,4 +605,114 @@ user_holly: 4 memories saved
 
 TODO 6 passed Scenario A, Scenario B, and Scenario C.
 
-Next: TODO 7, load and delete memories, in `elfdesk/memories.py`.
+## TODO 7. Load and delete memories
+
+**Goal.** Read one user's memories for the prompt, and delete all of them for Forget me. People come first, sorted by key. A person must not disappear behind many newer preferences.
+
+**File.** `elfdesk/memories.py`  
+**Limit.** `MEMORY_LIMIT` = 20 per namespace  
+**Namespaces.** `(user_id, "people")` and `(user_id, "preferences")`
+
+**Given.** `people_ns`, `preferences_ns`, and `memory_text`. The prompt lines are built from `{"kind", "key", "value"}` dicts.
+
+**Code.**
+
+```python
+people = store.search(people_ns(user_id), limit=MEMORY_LIMIT)
+preferences = store.search(preferences_ns(user_id), limit=MEMORY_LIMIT)
+people.sort(key=lambda item: item.key)
+return [{"kind": item.namespace[1], "key": item.key, "value": item.value} for item in people + preferences]
+```
+
+The two namespaces are searched separately. One search over `(user_id,)` with a limit can drop a person if there are many preferences.
+
+```python
+deleted = 0
+for ns in (people_ns(user_id), preferences_ns(user_id)):
+    while items := store.search(ns, limit=100):
+        for item in items:
+            store.delete(item.namespace, item.key)
+            deleted += 1
+return deleted
+```
+
+`search()` returns at most `limit` items, so each namespace is searched again until it is empty. Only this user's two namespaces are deleted.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task07_memories.py -q
+```
+
+Observed:
+
+```text
+....                                                                     [100%]
+4 passed in 1.58s
+```
+
+| Check | Expected |
+| --- | --- |
+| people first, sorted | Maya then Zara, then the preference |
+| many preferences | both people still appear; preferences stay at `MEMORY_LIMIT` |
+| isolation | another user's person is the only row for that user; unknown user is `[]` |
+| forget | 133 items deleted across more than one search page; the other user is untouched |
+
+### Scenario B. Postgres look
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from elfdesk.store import make_store
+from elfdesk.memories import load_memories, memory_text, forget_user
+
+store = make_store()
+holly = load_memories(store, "user_holly")
+print([(m["kind"], m["key"]) for m in holly])
+print(memory_text(holly))
+print("nobody:", load_memories(store, "user_nobody"))
+
+# Use a throwaway user so Holly stays for later demos.
+store.put(("user_todo7", "people"), "maya", {"name": "Maya"})
+store.put(("user_todo7", "preferences"), "budget", {"value": "under 1500"})
+print("before forget:", [(m["kind"], m["key"]) for m in load_memories(store, "user_todo7")])
+print("deleted:", forget_user(store, "user_todo7"))
+print("after forget:", load_memories(store, "user_todo7"))
+print("holly still:", [(m["kind"], m["key"]) for m in load_memories(store, "user_holly")])
+store.stop_ttl_sweeper()
+```
+
+Observed:
+
+```text
+[('people', 'arjun'), ('people', 'priya'), ('preferences', 'avoid'), ('preferences', 'budget')]
+- Person on the gift list: Arjun (relation: son, age: 10, likes: space and science)
+- Person on the gift list: Priya (relation: sister, age: 29, likes: coffee and fairy lights)
+- Preference (avoid): no plastic toys
+- Preference (budget): under 2,000 per gift
+nobody: []
+before forget: [('people', 'maya'), ('preferences', 'budget')]
+deleted: 2
+after forget: []
+holly still: [('people', 'arjun'), ('people', 'priya'), ('preferences', 'avoid'), ('preferences', 'budget')]
+True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| people `arjun`, `priya` then preferences | Holly's people come first and are sorted by key |
+| the four prompt lines | `memory_text` wrote people and preferences |
+| `nobody: []` | an unknown user has no memories |
+| `before forget` Maya and budget | the throwaway user loaded both kinds |
+| `deleted: 2` | Forget me counted both rows |
+| `after forget: []` | that user has no memories left |
+| `holly still:` the same four keys | Forget me deleted only the throwaway user |
+| `True` | the sweeper stopped |
+
+### Result
+
+TODO 7 passed Scenario A and Scenario B.
+
+Next: TODO 8, memory tools, in `elfdesk/tools.py`.
