@@ -19,8 +19,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 3 Checkpointer | Done |
 | 4 Trim | Done |
 | 5 Summary | Done |
-| 6 Store | Next |
-| 7–10 | Later |
+| 6 Store | Done |
+| 7 Load and delete memories | Next |
+| 8–10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -490,4 +491,117 @@ kept: 6 ids: ['h7', 'a7', 'h8', 'a8', 'h9', 'a9']
 
 TODO 5 passed Scenario A and Scenario B.
 
-Next: TODO 6, the Postgres store, in `elfdesk/store.py`.
+## TODO 6. Postgres store
+
+**Goal.** Remember the user across chats. A new chat starts with empty checkpoints. The store holds people and preferences so the next chat can still know Maya.
+
+**File.** `elfdesk/store.py`  
+**Store.** Postgres `PostgresStore` on the shared pool  
+**Shape.** namespace + key → JSON, for example `("user_noel", "people")` / `"maya"`
+
+**Given.** `pool` from `db.py`. `api.py` calls `make_store()` at startup.
+
+**Code.**
+
+```python
+store = PostgresStore(
+    conn=pool,
+    ttl={"refresh_on_read": True, "sweep_interval_minutes": 5},
+)
+store.setup()
+store.start_ttl_sweeper()
+return store
+```
+
+There is no `default_ttl`. A person written without `ttl=` never expires. A preference written with `ttl=` gets an expiry. The sweeper deletes expired rows every 5 minutes.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task06_store.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 3.55s
+```
+
+| Check | Expected |
+| --- | --- |
+| `make_store()` | a `PostgresStore` with `refresh_on_read` True, sweep every 5 minutes, no default TTL |
+| `setup()` and sweeper | the `store` table exists; the sweeper thread is alive |
+| put / get | a person without `ttl` has `expires_at` empty; a preference with `ttl=` has `expires_at` set |
+
+### Scenario B. Postgres look
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from elfdesk.store import make_store
+from elfdesk.db import pool
+
+store = make_store()
+print(type(store).__name__)
+print(store.ttl_config)
+
+store.put(("user_todo6", "people"), "maya", {"name": "Maya"})
+store.put(("user_todo6", "preferences"), "budget", {"value": "under 1500"}, ttl=60)
+print(store.get(("user_todo6", "people"), "maya").value)
+print(store.get(("user_todo6", "preferences"), "budget").value)
+
+with pool.connection() as conn:
+    rows = conn.execute(
+        "SELECT key, expires_at FROM store WHERE prefix LIKE %s ORDER BY key",
+        ("user_todo6.%",),
+    ).fetchall()
+for row in rows:
+    print(row["key"], row["expires_at"])
+
+store.delete(("user_todo6", "people"), "maya")
+store.delete(("user_todo6", "preferences"), "budget")
+store.stop_ttl_sweeper()
+```
+
+Observed:
+
+```text
+PostgresStore
+{'refresh_on_read': True, 'sweep_interval_minutes': 5}
+{'name': 'Maya'}
+{'value': 'under 1500'}
+budget 2026-12-30 19:53:02.234591+05:30
+maya None
+True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| `PostgresStore` | TODO 6 returned the Postgres store |
+| `refresh_on_read` True, sweep 5 | reads restart the clock; expired rows are swept every 5 minutes |
+| `{'name': 'Maya'}` | the person was saved and read back |
+| `{'value': 'under 1500'}` | the preference was saved and read back |
+| `budget` with a timestamp | the preference has an expiry |
+| `maya None` | the person has no expiry |
+| `True` | the sweeper stopped |
+
+### Scenario C. Seed Holly
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m scripts.seed_memories
+```
+
+Observed:
+
+```text
+user_holly: 4 memories saved
+```
+
+### Result
+
+TODO 6 passed Scenario A, Scenario B, and Scenario C.
+
+Next: TODO 7, load and delete memories, in `elfdesk/memories.py`.

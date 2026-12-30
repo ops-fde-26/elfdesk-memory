@@ -20,5 +20,11 @@ def make_store() -> PostgresStore:
     # Hint: ttl={...} takes "refresh_on_read" and "sweep_interval_minutes".
     # Hint: two method calls after creating it. Their names start with "setup" and "start_".
     # ---- your code: TODO 6 ----
-    raise NotImplementedError("TODO 6 is not done yet")
+    store = PostgresStore(
+        conn=pool,
+        ttl={"refresh_on_read": True, "sweep_interval_minutes": 5},
+    )
+    store.setup()
+    store.start_ttl_sweeper()
+    return store
     # ---- end of TODO 6 ----
