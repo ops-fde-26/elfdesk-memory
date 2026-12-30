@@ -24,7 +24,7 @@ Read these in order.
 | 6 Store | Done | `pytest tests/test_task06_store.py` 3 passed; Postgres look Maya `expires_at` None, budget expires; Holly 4 memories |
 | 7 Load and delete memories | Done | `pytest tests/test_task07_memories.py` 4 passed; Postgres look Holly people first, throwaway user deleted 2, Holly still there |
 | 8 Memory tools | Done | `pytest tests/test_task08_tools.py` 4 passed; Postgres look Maya `expires_at` None, budget expires 2027-03-30, 50% off refused, Maya forgotten |
-| 9 Wire the agent | Next | |
-| 10 Forget me | | |
+| 9 Wire the agent | Done | `pytest tests/test_task09_graph.py` 3 passed; local look prompt order; `/health` ok; Holly login; `/memories` 4 items |
+| 10 Forget me | Next | |
 
 `RUN_REPORT.md` is written later, by `python -m scripts.run_scenario`.

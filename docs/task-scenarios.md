@@ -22,8 +22,8 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 6 Store | Done |
 | 7 Load and delete memories | Done |
 | 8 Memory tools | Done |
-| 9 Wire the agent | Next |
-| 10 | Later |
+| 9 Wire the agent | Done |
+| 10 Forget me | Next |
 
 ## TODO 1. Sign-in tokens
 
@@ -857,4 +857,156 @@ True
 
 TODO 8 passed Scenario A and Scenario B.
 
-Next: TODO 9, wire the agent, in `elfdesk/graph.py`.
+## TODO 9. Wire the agent
+
+**Goal.** One turn sends the system prompt, then the user's memories, then the running summary, then a trimmed thread. The graph saves each chat and can use the long-term store. After this TODO the app can start.
+
+**File.** `elfdesk/graph.py`
+
+**Given.** `memory_message`, `summary_message`, `trim_for_model`, the agent node, the tool loop, and summarise. `api.py` already calls `build_graph(checkpointer, store)`.
+
+**Code.**
+
+```python
+return [
+    SystemMessage(SYSTEM_PROMPT),
+    *memory_message(store, user_id),
+    *summary_message(state.get("summary", "")),
+    *trim_for_model(state["messages"]),
+]
+```
+
+The `*` pieces are empty when there are no memories or no summary yet.
+
+```python
+return graph.compile(checkpointer=checkpointer, store=store)
+```
+
+The checkpointer is one chat. The store is the user across chats.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task09_graph.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 2.15s
+```
+
+| Check | Expected |
+| --- | --- |
+| prompt order | system prompt, memories, summary, then the trimmed thread |
+| no summary or memories | system prompt, then the human message |
+| compile | the same checkpointer and store; a second turn keeps the first; a new thread starts empty |
+
+### Scenario B. Local look
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.store.memory import InMemoryStore
+
+from elfdesk.graph import build_graph, build_prompt
+
+store = InMemoryStore()
+store.put(("u1", "people"), "maya", {"name": "Maya", "relation": "niece", "age": 7, "likes": "dinosaurs"})
+
+msgs = [HumanMessage("a"), AIMessage("b"), HumanMessage("c")]
+prompt = build_prompt({"messages": msgs, "summary": "- Maya is 7"}, "u1", store)
+for m in prompt:
+    print(type(m).__name__, "|", m.content.split("\n")[0])
+
+empty = build_prompt({"messages": [HumanMessage("hi")]}, "u1", InMemoryStore())
+print("empty types:", [type(m).__name__ for m in empty])
+
+saver = InMemorySaver()
+graph = build_graph(saver, store)
+print("checkpointer is saver:", graph.checkpointer is saver)
+print("store is store:", graph.store is store)
+```
+
+Observed:
+
+```text
+SystemMessage | You are Elf Desk, a Christmas gift planner.
+SystemMessage | What you know about this user from earlier chats.
+SystemMessage | Notes from earlier in this chat (trust these facts):
+HumanMessage | a
+AIMessage | b
+HumanMessage | c
+empty types: ['SystemMessage', 'HumanMessage']
+checkpointer is saver: True
+store is store: True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| first `SystemMessage` | the shop prompt comes first |
+| second `SystemMessage` | Maya's memories come next |
+| third `SystemMessage` | the running summary comes after the memories |
+| `a`, `b`, `c` | this short thread is sent after the facts |
+| `empty types` | with no memories and no summary, only the shop prompt and `hi` |
+| both `True` | the graph was compiled with that checkpointer and that store |
+
+### Scenario C. App starts
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe api.py
+```
+
+Observed:
+
+```text
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+```
+
+```text
+curl -s http://127.0.0.1:8000/health
+```
+
+Observed:
+
+```text
+{"ok":true}
+```
+
+```text
+curl -s -X POST http://127.0.0.1:8000/login -H "Content-Type: application/json" -d "{\"email\":\"holly@example.com\"}"
+```
+
+Observed:
+
+```text
+{"token":"<holly token>","thread_id":"chat_1234852a8f"}
+```
+
+```text
+curl -s http://127.0.0.1:8000/memories -H "Authorization: Bearer <holly token>"
+```
+
+Observed:
+
+```text
+{"memories":[{"kind":"people","key":"arjun","value":{"age":10,"name":"Arjun","likes":"space and science","relation":"son"}},{"kind":"people","key":"priya","value":{"age":29,"name":"Priya","likes":"coffee and fairy lights","relation":"sister"}},{"kind":"preferences","key":"avoid","value":{"value":"no plastic toys"}},{"kind":"preferences","key":"budget","value":{"value":"under 2,000 per gift"}}]}
+```
+
+| Reply | Meaning |
+| --- | --- |
+| `{"ok":true}` | `api.py` started, so `build_graph` compiled |
+| login returned a token and a chat | TODO 1 and TODO 2 still work with the running app |
+| four memories, people first | `/memories` loaded Holly from the store |
+
+### Result
+
+TODO 9 passed Scenario A, Scenario B, and Scenario C.
+
+Next: TODO 10, Forget me, in `elfdesk/forget.py`.
