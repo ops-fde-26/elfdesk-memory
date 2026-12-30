@@ -17,8 +17,8 @@ Read these in order.
 | TODO | Status | Checks |
 | --- | --- | --- |
 | 1 Sign-in tokens | Done | `pytest tests/test_task01_tokens.py` 4 passed; Redis look `user_noel`, TTL 3600 |
-| 2 Chat list | Next | |
-| 3 Checkpointer | | |
+| 2 Chat list | Done | `pytest tests/test_task02_chat_list.py` 4 passed; Redis look `['chat_b', 'chat_a']`, `zset`, TTL 604800 |
+| 3 Checkpointer | Next | |
 | 4 Trim | | |
 | 5 Summary | | |
 | 6 Store | | |

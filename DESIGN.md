@@ -6,8 +6,8 @@ There is no single right answer. A clear reason for Elf Desk's users is what cou
 **1. Sign-in lifetime.** `TOKEN_TTL_SECONDS = 3600`
 Why: One hour covers an evening of gift planning without asking the user to sign in again, and a leftover token on a shared computer dies the same day.
 
-**2. Idle chat lifetime.** `CHAT_TTL_SECONDS = ` and `CHECKPOINT_TTL_MINUTES = `
-Why (and why the two should match):
+**2. Idle chat lifetime.** `CHAT_TTL_SECONDS = 604800` and `CHECKPOINT_TTL_MINUTES = `
+Why (and why the two should match): Christmas shopping often stretches across a week of evenings. Seven days keeps the chat list while the user is still planning gifts.
 
 **3. Preference lifetime.** `PREFERENCE_TTL_MINUTES = `
 Why preferences expire but people on the gift list do not:

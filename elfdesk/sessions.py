@@ -58,7 +58,9 @@ def touch_thread(user_id: str, thread_id: str) -> None:
     #          then (re)start the key's expiry of CHAT_TTL_SECONDS.
     # Hint: zadd(key, {member: score}) and expire(key, seconds).
     # ---- your code: TODO 2a ----
-    raise NotImplementedError("TODO 2a is not done yet")
+    key = threads_key(user_id)
+    redis_client.zadd(key, {thread_id: time.time()})
+    redis_client.expire(key, CHAT_TTL_SECONDS)
     # ---- end of TODO 2a ----
 
 
@@ -67,7 +69,7 @@ def list_threads(user_id: str) -> list[str]:
     # TODO 2b: return every member, highest score first.
     # Hint: the "rev" version of zrange.
     # ---- your code: TODO 2b ----
-    raise NotImplementedError("TODO 2b is not done yet")
+    return redis_client.zrevrange(threads_key(user_id), 0, -1)
     # ---- end of TODO 2b ----
 
 
