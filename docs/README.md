@@ -20,8 +20,8 @@ Read these in order.
 | 2 Chat list | Done | `pytest tests/test_task02_chat_list.py` 4 passed; Redis look `['chat_b', 'chat_a']`, `zset`, TTL 604800 |
 | 3 Checkpointer | Done | `pytest tests/test_task03_checkpointer.py` 3 passed; Redis look `RedisSaver`, TTL 10080 minutes, messages kept |
 | 4 Trim | Done | `pytest tests/test_task04_trim.py` 3 passed; local look 81 saved, 29 sent, 1450 tokens |
-| 5 Summary | Next | |
-| 6 Store | | |
+| 5 Summary | Done | `pytest tests/test_task05_summarise.py` 3 passed; local look cut 14, kept 6 |
+| 6 Store | Next | |
 | 7 Load and delete memories | | |
 | 8 Memory tools | | |
 | 9 Wire the agent | | |

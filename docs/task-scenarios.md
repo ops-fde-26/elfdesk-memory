@@ -18,8 +18,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 2 Chat list | Done |
 | 3 Checkpointer | Done |
 | 4 Trim | Done |
-| 5 Summary | Next |
-| 6–10 | Later |
+| 5 Summary | Done |
+| 6 Store | Next |
+| 7–10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -395,4 +396,98 @@ True
 
 TODO 4 passed Scenario A and Scenario B.
 
-Next: TODO 5, the summary, in `elfdesk/context.py`.
+## TODO 5. Summary
+
+**Goal.** Trim only changes what is sent. Summary also shrinks what is saved. Older messages are folded into notes, then deleted from the thread. The next turn still has those facts in the summary.
+
+**File.** `elfdesk/context.py`  
+**When.** After a finished turn, if the thread has more than `SUMMARY_AFTER` = 12 messages. Keep the last `KEEP_LAST` = 6 word for word. Reason: [DESIGN.md](../DESIGN.md)
+
+**Given.** `cut_point` walks back to a human message so a tool call and its result stay together. `as_text` writes the old messages. The model writes the notes. A short thread returns `{}`.
+
+**Code.**
+
+```python
+return {"summary": summary, "messages": [RemoveMessage(id=m.id) for m in old]}
+```
+
+The update stores the new summary and deletes every message in `old` by id.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task05_summarise.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 2.11s
+```
+
+These tests use a fake model. They do not call OpenRouter.
+
+| Check | Expected |
+| --- | --- |
+| Long thread | returns the summary and `RemoveMessage` for every message before the cut |
+| Second run | the new summary replaces the old one |
+| Short thread | `{}` |
+| Reducer | `add_messages` really deletes the old messages |
+
+### Scenario B. Local look
+
+Start Python, summarise a 20-message thread with a fake model:
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage
+from langgraph.graph.message import add_messages
+import elfdesk.context as context
+
+class FakeLLM:
+    def invoke(self, messages):
+        return AIMessage("- Maya, 7, likes dinosaurs")
+
+context.llm = FakeLLM()
+
+msgs = []
+for i in range(10):
+    msgs += [HumanMessage(f"q{i}", id=f"h{i}"), AIMessage(f"a{i}", id=f"a{i}")]
+
+print("short:", context.summarise({"messages": msgs[:2]}))
+cut = context.cut_point(msgs)
+update = context.summarise({"messages": msgs})
+print("cut:", cut)
+print("summary:", update["summary"])
+print("removed:", len(update["messages"]), "all RemoveMessage:", all(isinstance(m, RemoveMessage) for m in update["messages"]))
+kept = add_messages(msgs, update["messages"])
+print("kept:", len(kept), "ids:", [m.id for m in kept])
+```
+
+Observed:
+
+```text
+short: {}
+cut: 14
+summary: - Maya, 7, likes dinosaurs
+removed: 14 all RemoveMessage: True
+kept: 6 ids: ['h7', 'a7', 'h8', 'a8', 'h9', 'a9']
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| `short: {}` | a short thread is left alone |
+| `cut: 14` | the first 14 messages are folded away |
+| `summary: - Maya, 7, likes dinosaurs` | the notes from the fake model |
+| `removed: 14 all RemoveMessage: True` | those 14 messages are marked for deletion |
+| `kept: 6 ids: ['h7', 'a7', 'h8', 'a8', 'h9', 'a9']` | the last 6 messages stay word for word |
+
+### Result
+
+TODO 5 passed Scenario A and Scenario B.
+
+Next: TODO 6, the Postgres store, in `elfdesk/store.py`.

@@ -76,7 +76,7 @@ def summarise(state: dict) -> dict:
     #         (2) deletes every message in `old` from the saved thread.
     # Hint: the add_messages reducer deletes a message when it receives RemoveMessage(id=...).
     # ---- your code: TODO 5 ----
-    raise NotImplementedError("TODO 5 is not done yet")
+    return {"summary": summary, "messages": [RemoveMessage(id=m.id) for m in old]}
     # ---- end of TODO 5 ----
 
 
