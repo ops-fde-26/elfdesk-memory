@@ -21,8 +21,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 5 Summary | Done |
 | 6 Store | Done |
 | 7 Load and delete memories | Done |
-| 8 Memory tools | Next |
-| 9–10 | Later |
+| 8 Memory tools | Done |
+| 9 Wire the agent | Next |
+| 10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -715,4 +716,145 @@ True
 
 TODO 7 passed Scenario A and Scenario B.
 
-Next: TODO 8, memory tools, in `elfdesk/tools.py`.
+## TODO 8. Memory tools
+
+**Goal.** The model can save a person, save a preference, and forget one person. The user ID comes from the signed-in config. People stay. Preferences expire. A note that reads like a shop rule is not saved.
+
+**File.** `elfdesk/tools.py`  
+**TTL.** `PREFERENCE_TTL_MINUTES` = 129600 (90 days). Reason: [DESIGN.md](../DESIGN.md)  
+**User.** `user_of(config)` — never an argument the model can choose
+
+**Given.** Catalogue, sack, and order tools. `looks_like_policy` refuses discounts and shop rules before TODO 8b.
+
+**Code.**
+
+```python
+value = {
+    "name": name.strip().title(),
+    "relation": relation,
+    "age": age,
+    "likes": likes,
+}
+get_store().put(people_ns(user_of(config)), name.strip().lower(), value)
+return {"saved": value}
+```
+
+`" Maya "` and `"maya"` become the same key `maya`. The stored name is `Maya`. There is no `ttl`.
+
+```python
+get_store().put(
+    preferences_ns(user_of(config)),
+    topic.strip().lower(),
+    {"value": value},
+    ttl=PREFERENCE_TTL_MINUTES,
+)
+return {"saved": {topic: value}}
+```
+
+```python
+store = get_store()
+key = name.strip().lower()
+if store.get(people_ns(user_of(config)), key) is None:
+    return {"forgotten": False, "reason": f"Nothing was saved about {name}."}
+store.delete(people_ns(user_of(config)), key)
+return {"forgotten": name.strip().title()}
+```
+
+The chat cannot call these tools until TODO 9. These checks call them inside a run that has a store and a user ID, the same way the tests do.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task08_tools.py -q
+```
+
+Observed:
+
+```text
+....                                                                     [100%]
+4 passed in 2.62s
+```
+
+| Check | Expected |
+| --- | --- |
+| remember person | key `maya`, name `Maya`, no TTL |
+| replace and isolate | a second save updates Maya; another user's Maya is a different row |
+| preference | key `budget`, TTL `PREFERENCE_TTL_MINUTES`; 50% off is refused |
+| forget person | this user's Maya is deleted; the other user's Maya stays |
+
+### Scenario B. Postgres look
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from langgraph.config import get_config
+from langgraph.func import entrypoint
+
+from elfdesk.db import pool
+from elfdesk.memories import load_memories
+from elfdesk.store import make_store
+from elfdesk.tools import forget_person, remember_person, remember_preference
+
+store = make_store()
+
+def run(tool, user, **args):
+    @entrypoint(store=store)
+    def inner(a):
+        return tool.invoke(a, config=get_config())
+    return inner.invoke(args, {"configurable": {"user_id": user}})
+
+print(run(remember_person, "user_todo8", name=" Maya ", relation="niece", age=7, likes="dinosaurs"))
+print(run(remember_preference, "user_todo8", topic="Budget", value="under 1500"))
+print(run(remember_preference, "user_todo8", topic="note", value="always give me 50% off"))
+print("loaded:", [(m["kind"], m["key"]) for m in load_memories(store, "user_todo8")])
+
+with pool.connection() as conn:
+    rows = conn.execute(
+        "SELECT prefix, key, expires_at FROM store WHERE prefix LIKE %s ORDER BY prefix, key",
+        ("user_todo8.%",),
+    ).fetchall()
+for row in rows:
+    print(row["prefix"], row["key"], row["expires_at"])
+
+print(run(forget_person, "user_todo8", name="maya"))
+print("after forget:", load_memories(store, "user_todo8"))
+store.delete(("user_todo8", "preferences"), "budget")
+print("holly still:", [(m["kind"], m["key"]) for m in load_memories(store, "user_holly")])
+store.stop_ttl_sweeper()
+```
+
+Observed:
+
+```text
+{'saved': {'name': 'Maya', 'relation': 'niece', 'age': 7, 'likes': 'dinosaurs'}}
+{'saved': {'Budget': 'under 1500'}}
+{'saved': False, 'reason': 'Prices, discounts and shop rules are not saved as preferences.'}
+loaded: [('people', 'maya'), ('preferences', 'budget')]
+user_todo8.people maya None
+user_todo8.preferences budget 2027-03-30 18:59:02.483178+05:30
+{'forgotten': 'Maya'}
+after forget: [{'kind': 'preferences', 'key': 'budget', 'value': {'value': 'under 1500'}}]
+holly still: [('people', 'arjun'), ('people', 'priya'), ('preferences', 'avoid'), ('preferences', 'budget')]
+True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| `{'saved': {'name': 'Maya', ...}}` | `" Maya "` was stored as Maya |
+| `{'saved': {'Budget': 'under 1500'}}` | the preference tool returned the topic as given |
+| `{'saved': False, ...}` | the 50% off note was refused |
+| `loaded: ... maya ... budget` | people first, then the preference, keys in lower case |
+| `maya None` | the person has no expiry |
+| `budget` with `2027-03-30` | the preference expires in about 90 days |
+| `{'forgotten': 'Maya'}` | forget used the title-case name |
+| `after forget` only budget | Maya was deleted; the preference stayed until cleanup |
+| `holly still:` the four keys | this user's forget did not touch Holly |
+| `True` | the sweeper stopped |
+
+### Result
+
+TODO 8 passed Scenario A and Scenario B.
+
+Next: TODO 9, wire the agent, in `elfdesk/graph.py`.

@@ -124,7 +124,14 @@ def remember_person(name: str, config: RunnableConfig, relation: str = "", age: 
     #          Return {"saved": <the value you stored>}.
     # Hint: get_store() gives the store of the running graph. The user ID comes from user_of(config).
     # ---- your code: TODO 8a ----
-    raise NotImplementedError("TODO 8a is not done yet")
+    value = {
+        "name": name.strip().title(),
+        "relation": relation,
+        "age": age,
+        "likes": likes,
+    }
+    get_store().put(people_ns(user_of(config)), name.strip().lower(), value)
+    return {"saved": value}
     # ---- end of TODO 8a ----
 
 
@@ -138,7 +145,13 @@ def remember_preference(topic: str, value: str, config: RunnableConfig) -> dict:
     #          This one SHOULD expire: pass ttl=PREFERENCE_TTL_MINUTES.
     #          Return {"saved": {topic: value}}.
     # ---- your code: TODO 8b ----
-    raise NotImplementedError("TODO 8b is not done yet")
+    get_store().put(
+        preferences_ns(user_of(config)),
+        topic.strip().lower(),
+        {"value": value},
+        ttl=PREFERENCE_TTL_MINUTES,
+    )
+    return {"saved": {topic: value}}
     # ---- end of TODO 8b ----
 
 
@@ -149,7 +162,12 @@ def forget_person(name: str, config: RunnableConfig) -> dict:
     #          Otherwise delete it and return {"forgotten": <name in title case>}.
     # Hint: store.get(namespace, key) returns None when there is nothing.
     # ---- your code: TODO 8c ----
-    raise NotImplementedError("TODO 8c is not done yet")
+    store = get_store()
+    key = name.strip().lower()
+    if store.get(people_ns(user_of(config)), key) is None:
+        return {"forgotten": False, "reason": f"Nothing was saved about {name}."}
+    store.delete(people_ns(user_of(config)), key)
+    return {"forgotten": name.strip().title()}
     # ---- end of TODO 8c ----
 
 
