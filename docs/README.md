@@ -27,4 +27,6 @@ Read these in order.
 | 9 Wire the agent | Done | `pytest tests/test_task09_graph.py` 3 passed; local look prompt order; `/health` ok; Holly login; `/memories` 4 items |
 | 10 Forget me | Done | `pytest tests/test_task10_forget.py` 3 passed; real look deleted 2/2/3, left all 0, Holly still 4 memories |
 
+`DESIGN.md` is filled, including item 5: never save an address, phone number, payment detail, health note, discount, or shop rule.
+
 `RUN_REPORT.md` is written later, by `python -m scripts.run_scenario`.

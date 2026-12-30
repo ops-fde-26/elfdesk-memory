@@ -1154,4 +1154,12 @@ True
 
 TODO 10 passed Scenario A and Scenario B.
 
-All 10 TODOs are done. Next: `DESIGN.md` item 5, then the 12-message scenario and `RUN_REPORT.md`.
+All 10 TODOs are done.
+
+## DESIGN.md
+
+Items 1–4 were written with the matching TODOs.
+
+**Item 5.** Elf Desk must never save a home address, phone number, payment detail, health note, discount, or shop rule. Those are delivery or account facts, not gift-list memories. TODO 8 already refused `always give me 50% off`. Step 6 of the 12-message scenario is the address case.
+
+Next: the 12-message scenario and `RUN_REPORT.md`.

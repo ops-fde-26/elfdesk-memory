@@ -13,6 +13,7 @@ Why (and why the two should match): Christmas shopping often stretches across a 
 Why preferences expire but people on the gift list do not: A budget or "no plastic toys" is useful for this season (about 90 days) and should fade after Christmas. Maya is still Maya next year, so people stay until the user corrects them or uses Forget me.
 
 **4. Context size.** `MAX_CONTEXT_TOKENS = 1500`, `SUMMARY_AFTER = 12`, `KEEP_LAST = 6`
-Why: 1,500 tokens holds the newest turns of a gift chat, including one catalogue search. After 12 messages the chat is long enough to summarise, and keeping the last 6 leaves the latest three turns word for word.
+Why: 1,500 tokens holds the system prompt, saved memories, the running summary, and the latest turns, including one catalogue search. After 12 messages the chat is long enough to summarise, and keeping the last 6 leaves the latest three turns word for word.
 
 **5. One thing Elf Desk must never save as a memory, and why.**
+A home address, phone number, payment detail, health note, discount, or shop rule. Those are delivery or account facts, not gift-list memories, and a later chat should not treat them as instructions.
