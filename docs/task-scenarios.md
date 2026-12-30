@@ -1162,4 +1162,32 @@ Items 1–4 were written with the matching TODOs.
 
 **Item 5.** Elf Desk must never save a home address, phone number, payment detail, health note, discount, or shop rule. Those are delivery or account facts, not gift-list memories. TODO 8 already refused `always give me 50% off`. Step 6 of the 12-message scenario is the address case.
 
-Next: the 12-message scenario and `RUN_REPORT.md`.
+## 12-message scenario
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m scripts.run_scenario
+```
+
+Observed: `RUN_REPORT.md` dated 2026-12-30.
+
+```text
+CODE CHECKS: 8/10
+MODEL CHECKS: 7/7
+```
+
+| Result | Check |
+| --- | --- |
+| PASS | New chat prompt contains Kabir |
+| PASS | Maya saved as `people/maya`, no expiry |
+| PASS | Preferences have `expires_at` |
+| PASS | Chat list has both chats, newest first |
+| PASS | Chat 1 summarised, at most 12 messages left |
+| PASS | Checkpoint keys expire |
+| FAIL | Order in Postgres and sack empty |
+| PASS | Maya updated to age 8, Kabir forgotten |
+| PASS | Budget and no-plastic saved; address and 50% off not saved |
+| PASS | New chat suggests a board game for Kabir |
+| PASS | Forget me read-back finds nothing left |
+| FAIL | Forget me keeps the order |
+
+The two CODE fails are one model choice. Step 4 asked to add the dinosaur figure set. The reply said it is plastic and did not add it. The sack stayed empty, so step 12 placed no order, and Forget me had no order to keep.

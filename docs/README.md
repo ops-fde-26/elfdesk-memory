@@ -29,4 +29,4 @@ Read these in order.
 
 `DESIGN.md` is filled, including item 5: never save an address, phone number, payment detail, health note, discount, or shop rule.
 
-`RUN_REPORT.md` is written later, by `python -m scripts.run_scenario`.
+`RUN_REPORT.md` is from `python -m scripts.run_scenario` on 2026-12-30: CODE 8/10, MODEL 7/7. The two CODE fails are the missing order, because step 4 did not add the dinosaur figure set.
