@@ -8,7 +8,7 @@ Read these in order.
 | --- | --- |
 | [01-baseline.md](01-baseline.md) | Setup check before TODO 1 |
 | [task-scenarios.md](task-scenarios.md) | One section per TODO: goal, code, and the checks we ran |
-| [../DESIGN.md](../DESIGN.md) | TTL and context choices |
+| [../DESIGN.md](../DESIGN.md) | TTL and context choices, with step-by-step pictures |
 | [../GUIDE.md](../GUIDE.md) | The assignment's own short guide |
 | [../TEST_SCENARIO.md](../TEST_SCENARIO.md) | The 12 messages, after every TODO is done |
 
@@ -27,6 +27,6 @@ Read these in order.
 | 9 Wire the agent | Done | `pytest tests/test_task09_graph.py` 3 passed; local look prompt order; `/health` ok; Holly login; `/memories` 4 items |
 | 10 Forget me | Done | `pytest tests/test_task10_forget.py` 3 passed; real look deleted 2/2/3, left all 0, Holly still 4 memories |
 
-`DESIGN.md` is filled, including item 5: never save an address, phone number, payment detail, health note, discount, or shop rule.
+`DESIGN.md` is filled, including item 5: never save an address, phone number, payment detail, health note, discount, or shop rule. It also has step pictures, both final memory pictures, and a table of where each TODO is kept.
 
 `RUN_REPORT.md` is from `python -m scripts.run_scenario` on 2026-12-30: CODE 8/10, MODEL 7/7. The two CODE fails are the missing order, because step 4 did not add the dinosaur figure set.

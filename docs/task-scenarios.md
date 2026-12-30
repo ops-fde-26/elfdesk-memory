@@ -1162,6 +1162,8 @@ Items 1–4 were written with the matching TODOs.
 
 **Item 5.** Elf Desk must never save a home address, phone number, payment detail, health note, discount, or shop rule. Those are delivery or account facts, not gift-list memories. TODO 8 already refused `always give me 50% off`. Step 6 of the 12-message scenario is the address case.
 
+`DESIGN.md` also has eight step pictures, both final memory pictures, and a table that maps every TODO to a picture.
+
 ## 12-message scenario
 
 ```text
