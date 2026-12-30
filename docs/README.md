@@ -1,0 +1,30 @@
+# Elf Desk notes
+
+[Assignment README](../README.md) · [GUIDE.md](../GUIDE.md)
+
+Read these in order.
+
+| File | What it is |
+| --- | --- |
+| [01-baseline.md](01-baseline.md) | Setup check before TODO 1 |
+| [task-scenarios.md](task-scenarios.md) | One section per TODO: goal, code, and the checks we ran |
+| [../DESIGN.md](../DESIGN.md) | TTL and context choices |
+| [../GUIDE.md](../GUIDE.md) | The assignment's own short guide |
+| [../TEST_SCENARIO.md](../TEST_SCENARIO.md) | The 12 messages, after every TODO is done |
+
+## Progress
+
+| TODO | Status | Checks |
+| --- | --- | --- |
+| 1 Sign-in tokens | Done | `pytest tests/test_task01_tokens.py` 4 passed; Redis look `user_noel`, TTL 3600 |
+| 2 Chat list | Next | |
+| 3 Checkpointer | | |
+| 4 Trim | | |
+| 5 Summary | | |
+| 6 Store | | |
+| 7 Load and delete memories | | |
+| 8 Memory tools | | |
+| 9 Wire the agent | | |
+| 10 Forget me | | |
+
+`RUN_REPORT.md` is written later, by `python -m scripts.run_scenario`.

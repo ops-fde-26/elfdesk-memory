@@ -36,7 +36,7 @@ def login(email: str) -> str | None:
     #          after TOKEN_TTL_SECONDS.
     # Hint: one redis_client call. Look at the ex= argument.
     # ---- your code: TODO 1a ----
-    raise NotImplementedError("TODO 1a is not done yet")
+    redis_client.set(token_key(token), user["user_id"], ex=TOKEN_TTL_SECONDS)
     # ---- end of TODO 1a ----
     return token
 
@@ -45,7 +45,7 @@ def resolve_token(token: str) -> str | None:
     """Return the user ID for a token, or None if it is unknown or has expired."""
     # TODO 1b: read the user ID back. An expired key is already gone, so this returns None.
     # ---- your code: TODO 1b ----
-    raise NotImplementedError("TODO 1b is not done yet")
+    return redis_client.get(token_key(token))
     # ---- end of TODO 1b ----
 
 
