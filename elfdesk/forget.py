@@ -23,7 +23,14 @@ def forget_everything(user_id: str, token: str, checkpointer, store) -> dict:
     #           - every thread in `threads` (the checkpointer has a method for one thread)
     #           - the Redis keys in `keys` (one call deletes several keys and returns how many)
     # ---- your code: TODO 10a ----
-    raise NotImplementedError("TODO 10a is not done yet")
+    deleted = {
+        "memories": forget_user(store, user_id),
+        "threads": 0,
+    }
+    for thread_id in threads:
+        checkpointer.delete_thread(thread_id)
+        deleted["threads"] += 1
+    deleted["redis_keys"] = redis_client.delete(*keys)
     # ---- end of TODO 10a ----
 
     # TODO 10b: the read-back. Look in every layer again and count what is still there:
@@ -32,7 +39,14 @@ def forget_everything(user_id: str, token: str, checkpointer, store) -> dict:
     #           "redis_keys": how many of `keys` still exist
     # Hint: checkpointer.get_tuple({"configurable": {"thread_id": ...}}) is None when nothing is saved.
     # ---- your code: TODO 10b ----
-    raise NotImplementedError("TODO 10b is not done yet")
+    left = {
+        "memories": len(load_memories(store, user_id)),
+        "checkpoints": sum(
+            1 for thread_id in threads
+            if checkpointer.get_tuple({"configurable": {"thread_id": thread_id}}) is not None
+        ),
+        "redis_keys": redis_client.exists(*keys),
+    }
     # ---- end of TODO 10b ----
 
     return {

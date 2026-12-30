@@ -23,7 +23,7 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | 7 Load and delete memories | Done |
 | 8 Memory tools | Done |
 | 9 Wire the agent | Done |
-| 10 Forget me | Next |
+| 10 Forget me | Done |
 
 ## TODO 1. Sign-in tokens
 
@@ -1009,4 +1009,149 @@ Observed:
 
 TODO 9 passed Scenario A, Scenario B, and Scenario C.
 
-Next: TODO 10, Forget me, in `elfdesk/forget.py`.
+## TODO 10. Forget me
+
+**Goal.** Erase one user from every layer, then read every layer back. Orders stay. Another user stays.
+
+**File.** `elfdesk/forget.py`
+
+**Layers.**
+- Postgres store: people and preferences
+- Redis checkpoints: every chat in the chat list
+- Redis keys: chat list, gift sack, this sign-in token
+- Postgres orders: kept
+
+**Given.** `threads` is read before the chat list is deleted. `keys` is the chat list, sack, and token.
+
+**Code.**
+
+```python
+deleted = {
+    "memories": forget_user(store, user_id),
+    "threads": 0,
+}
+for thread_id in threads:
+    checkpointer.delete_thread(thread_id)
+    deleted["threads"] += 1
+deleted["redis_keys"] = redis_client.delete(*keys)
+```
+
+```python
+left = {
+    "memories": len(load_memories(store, user_id)),
+    "checkpoints": sum(
+        1 for thread_id in threads
+        if checkpointer.get_tuple({"configurable": {"thread_id": thread_id}}) is not None
+    ),
+    "redis_keys": redis_client.exists(*keys),
+}
+```
+
+`forgotten` is true only when every `left` count is 0.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task10_forget.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 4.79s
+```
+
+| Check | Expected |
+| --- | --- |
+| delete | memories 2, threads 2, redis keys 3 |
+| read-back | left all 0, forgotten True; another user's memories and chats stay |
+| leftover checkpoints | if delete_thread does nothing, left checkpoints is 2 and forgotten is False |
+
+### Scenario B. Real layers look
+
+A throwaway user was used so Holly stayed for later.
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from langchain_core.messages import HumanMessage
+from langgraph.graph import START, MessagesState, StateGraph
+
+from elfdesk.checkpointer import make_checkpointer
+from elfdesk.config import redis_client
+from elfdesk.forget import forget_everything
+from elfdesk.memories import load_memories
+from elfdesk.sack import sack_key
+from elfdesk.sessions import list_threads, threads_key, token_key
+from elfdesk.store import make_store
+
+user = "user_todo10"
+token = "tok_todo10"
+store = make_store()
+checkpointer = make_checkpointer()
+
+store.put((user, "people"), "maya", {"name": "Maya"})
+store.put((user, "preferences"), "budget", {"value": "under 1500"})
+
+mini = StateGraph(MessagesState)
+mini.add_node("n", lambda s: {})
+mini.add_edge(START, "n")
+mini = mini.compile(checkpointer=checkpointer)
+for thread_id in ("chat_todo10a", "chat_todo10b"):
+    mini.invoke({"messages": [HumanMessage("hi")]}, {"configurable": {"thread_id": thread_id}})
+
+redis_client.zadd(threads_key(user), {"chat_todo10a": 1, "chat_todo10b": 2})
+redis_client.hset(sack_key(user), "TOY-101|Maya", 1)
+redis_client.set(token_key(token), user, ex=600)
+
+print("before memories:", [(m["kind"], m["key"]) for m in load_memories(store, user)])
+print("before threads:", list_threads(user))
+print("before redis:", redis_client.exists(threads_key(user), sack_key(user), token_key(token)))
+
+out = forget_everything(user, token, checkpointer, store)
+print(out)
+
+print("after memories:", load_memories(store, user))
+print("after threads:", list_threads(user))
+print("after checkpoints:", [
+    checkpointer.get_tuple({"configurable": {"thread_id": t}}) is None
+    for t in ("chat_todo10a", "chat_todo10b")
+])
+print("holly still:", [(m["kind"], m["key"]) for m in load_memories(store, "user_holly")])
+store.stop_ttl_sweeper()
+```
+
+Observed:
+
+```text
+before memories: [('people', 'maya'), ('preferences', 'budget')]
+before threads: ['chat_todo10b', 'chat_todo10a']
+before redis: 3
+{'deleted': {'memories': 2, 'threads': 2, 'redis_keys': 3}, 'left': {'memories': 0, 'checkpoints': 0, 'redis_keys': 0}, 'forgotten': True, 'kept': 'Your past orders are kept as business records.'}
+after memories: []
+after threads: []
+after checkpoints: [True, True]
+holly still: [('people', 'arjun'), ('people', 'priya'), ('preferences', 'avoid'), ('preferences', 'budget')]
+True
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| before memories Maya and budget | the throwaway user had both kinds |
+| before threads two chats | the chat list was newest first |
+| before redis 3 | chat list, sack, and token all existed |
+| deleted 2 / 2 / 3 | memories, both chats, and the three Redis keys were removed |
+| left all 0, forgotten True | the read-back found nothing left |
+| after memories and threads empty | store and chat list are gone |
+| after checkpoints both True | both thread checkpoints are gone |
+| holly still the four keys | Forget me deleted only the throwaway user |
+| `True` | the sweeper stopped |
+
+### Result
+
+TODO 10 passed Scenario A and Scenario B.
+
+All 10 TODOs are done. Next: `DESIGN.md` item 5, then the 12-message scenario and `RUN_REPORT.md`.
