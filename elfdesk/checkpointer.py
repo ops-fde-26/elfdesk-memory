@@ -17,5 +17,10 @@ def make_checkpointer() -> RedisSaver:
     # Hint: the ttl argument is a dict with two keys. The unit is MINUTES.
     # Hint: one method call creates the indexes. It is safe to call on every start.
     # ---- your code: TODO 3 ----
-    raise NotImplementedError("TODO 3 is not done yet")
+    saver = RedisSaver(
+        redis_url=REDIS_URL,
+        ttl={"default_ttl": CHECKPOINT_TTL_MINUTES, "refresh_on_read": True},
+    )
+    saver.setup()
+    return saver
     # ---- end of TODO 3 ----

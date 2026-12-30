@@ -16,8 +16,9 @@ Work order: TODO 1, then TODO 2, and so on. After each TODO: automated test, the
 | --- | --- |
 | 1 Sign-in tokens | Done |
 | 2 Chat list | Done |
-| 3 Checkpointer | Next |
-| 4–10 | Later |
+| 3 Checkpointer | Done |
+| 4 Trim | Next |
+| 5–10 | Later |
 
 ## TODO 1. Sign-in tokens
 
@@ -193,4 +194,108 @@ zset
 
 TODO 2 passed Scenario A and Scenario B.
 
-Next: TODO 3, the checkpointer, in `elfdesk/checkpointer.py`.
+## TODO 3. Checkpointer
+
+**Goal.** Save every step of one chat in Redis 8, keyed by `thread_id`. The same chat continues. A new chat starts empty. Idle chats expire after 7 days, and reading a chat restarts that clock.
+
+**File.** `elfdesk/checkpointer.py`  
+**Store.** Redis 8, via `RedisSaver`  
+**Key.** checkpoint keys that contain the `thread_id`  
+**Expiry.** `CHECKPOINT_TTL_MINUTES` = 10080 (minutes). Reason: [DESIGN.md](../DESIGN.md)
+
+**Given.** `api.py` calls `make_checkpointer()` at startup. Redis 8 is required because the checkpointer needs JSON and Search.
+
+**Code.**
+
+```python
+saver = RedisSaver(
+    redis_url=REDIS_URL,
+    ttl={"default_ttl": CHECKPOINT_TTL_MINUTES, "refresh_on_read": True},
+)
+saver.setup()
+return saver
+```
+
+`default_ttl` is minutes, not seconds. `10080` minutes = `604800` seconds, the same 7 days as the TODO 2 chat list. `setup()` creates the indexes and is safe to call on every start.
+
+### Scenario A. Automated test
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe -m pytest tests/test_task03_checkpointer.py -q
+```
+
+Observed:
+
+```text
+...                                                                      [100%]
+3 passed in 5.30s
+```
+
+| Check | Expected |
+| --- | --- |
+| `make_checkpointer()` | a `RedisSaver` with `default_ttl` 10080 and `refresh_on_read` True |
+| Same `thread_id`, two turns | earlier messages are still there |
+| Different `thread_id` | starts empty |
+| Checkpoint keys | exist, and every key has a TTL |
+
+### Scenario B. Redis look
+
+Start Python, build a tiny graph on the checkpointer, send two turns, then read Redis:
+
+```text
+C:/Users/Owner/.venvs/elfdesk/Scripts/python.exe
+```
+
+```python
+from elfdesk.checkpointer import make_checkpointer
+from elfdesk.config import redis_client
+from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.graph import START, MessagesState, StateGraph
+
+saver = make_checkpointer()
+print(type(saver).__name__)
+print(saver.ttl_config)
+
+g = StateGraph(MessagesState)
+g.add_node("echo", lambda s: {"messages": [AIMessage("ok")]})
+g.add_edge(START, "echo")
+graph = g.compile(checkpointer=saver)
+
+thread = "thread_todo3_look"
+config = {"configurable": {"thread_id": thread}}
+graph.invoke({"messages": [HumanMessage("one")]}, config)
+graph.invoke({"messages": [HumanMessage("two")]}, config)
+print([m.content for m in graph.get_state(config).values["messages"]])
+
+keys = list(redis_client.scan_iter(match=f"*{thread}*", count=1000))
+print(len(keys) > 0)
+print(all(redis_client.ttl(k) > 0 for k in keys))
+print(max(redis_client.ttl(k) for k in keys))
+saver.delete_thread(thread)
+```
+
+Observed:
+
+```text
+RedisSaver
+{'default_ttl': 10080, 'refresh_on_read': True}
+['one', 'ok', 'two', 'ok']
+True
+True
+604799
+```
+
+| Printed line | Meaning |
+| --- | --- |
+| `RedisSaver` | TODO 3 returned the Redis checkpointer |
+| `default_ttl`: 10080, `refresh_on_read`: True | expiry is 7 days in minutes, and a read restarts the clock |
+| `['one', 'ok', 'two', 'ok']` | the second turn still had the first turn |
+| `True` | checkpoint keys were written |
+| `True` | every key has a TTL |
+| `604799` | about 7 days in seconds; one second had already passed |
+
+### Result
+
+TODO 3 passed Scenario A and Scenario B.
+
+Next: TODO 4, trimming, in `elfdesk/context.py`.

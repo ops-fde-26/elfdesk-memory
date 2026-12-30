@@ -18,8 +18,8 @@ Read these in order.
 | --- | --- | --- |
 | 1 Sign-in tokens | Done | `pytest tests/test_task01_tokens.py` 4 passed; Redis look `user_noel`, TTL 3600 |
 | 2 Chat list | Done | `pytest tests/test_task02_chat_list.py` 4 passed; Redis look `['chat_b', 'chat_a']`, `zset`, TTL 604800 |
-| 3 Checkpointer | Next | |
-| 4 Trim | | |
+| 3 Checkpointer | Done | `pytest tests/test_task03_checkpointer.py` 3 passed; Redis look `RedisSaver`, TTL 10080 minutes, messages kept |
+| 4 Trim | Next | |
 | 5 Summary | | |
 | 6 Store | | |
 | 7 Load and delete memories | | |
